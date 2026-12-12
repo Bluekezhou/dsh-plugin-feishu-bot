@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "DSH Feishu bot",
+    "title": "Feishu bot",
     "description": "The single bot every Feishu feature on this machine shares. Bind it by scanning in Settings → Feishu bot; credentials stay in the DSH credential store. Feishu sessions, remote sign-in codes, daily cost reports and memory reminders reach you through it; binding a new bot replaces the old one. On first start it imports the binding Feishu sessions already use."
   }
 }
