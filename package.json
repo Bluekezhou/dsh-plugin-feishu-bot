@@ -1,0 +1,22 @@
+{
+  "name": "dsh-plugin-feishu-bot",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The single Feishu bot binding shared by every DSH Feishu feature, kept in the DSH credential store.",
+  "engines": { "dsh": "0.2.2-rc.5", "node": ">=22.13.0" },
+  "peerDependencies": { "@deepseek-ai/dsh-credentials": "0.2.2-rc.5" },
+  "dependencies": { "qrcode-generator": "2.0.4" },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./icon": "./icon.svg",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "files": ["index.js", "bot.mjs", "admin.mjs", "feishu-api.mjs", "feishu-qr.mjs", "legacy.mjs", "client.js", "cordis.patch.yml", "locale/*.json", "icon.svg", "README.md"],
+  "scripts": { "test": "node --test test/*.test.mjs" },
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": { "platform": "web", "immediately": true, "inject": ["@deepseek-ai/dsh-client-ui-settings", "@deepseek-ai/dsh-client-locale"] }
+  }
+}
