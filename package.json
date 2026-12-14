@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "description": "The single Feishu bot binding shared by every DSH Feishu feature, kept in the DSH credential store.",
-  "engines": { "dsh": "0.2.2-rc.5", "node": ">=22.13.0" },
-  "peerDependencies": { "@deepseek-ai/dsh-credentials": "0.2.2-rc.5" },
+  "engines": { "dsh": "0.3.0-rc.1", "node": ">=22.13.0" },
+  "peerDependencies": { "@deepseek-ai/dsh-credentials": "0.3.0-rc.1" },
   "dependencies": { "qrcode-generator": "2.0.4" },
   "exports": {
     ".": "./index.js",
@@ -13,7 +13,7 @@
     "./icon": "./icon.svg",
     "./locale/*.json": "./locale/*.json"
   },
-  "files": ["index.js", "bot.mjs", "admin.mjs", "feishu-api.mjs", "feishu-qr.mjs", "legacy.mjs", "client.js", "cordis.patch.yml", "locale/*.json", "icon.svg", "README.md"],
+  "files": ["native-browser.mjs", "index.js", "bot.mjs", "admin.mjs", "feishu-api.mjs", "feishu-qr.mjs", "legacy.mjs", "client.js", "cordis.patch.yml", "locale/*.json", "icon.svg", "README.md"],
   "scripts": { "test": "node --test test/*.test.mjs" },
   "dsh": {
     "bundle": { "patch": "./cordis.patch.yml" },

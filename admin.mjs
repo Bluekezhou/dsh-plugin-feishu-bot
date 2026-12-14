@@ -1,4 +1,5 @@
 // Owner-only settings API. Mounted under /_vpn-admin so the remote-access gateway never forwards it.
+import { nativeBrowser } from './native-browser.mjs';
 import qr from 'qrcode-generator';
 import { randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { createFeishuQR } from './feishu-qr.mjs';
@@ -22,7 +23,7 @@ async function sendBindCode(c, code, sender = createSender()) {
   await sender.sendText(c, `DSH 飞书机器人绑定验证码：${code}（3 分钟有效）。仅在原 DSH 设置页输入。`);
 }
 
-export function createAdmin({ bot, connection, upstreamOrigin, registration = createFeishuQR(), deliver = sendBindCode }) {
+export function createAdmin({ bot, ctx, upstreamOrigin, registration = createFeishuQR(), deliver = sendBindCode }) {
   let current = null, busy = false, closed = false;
   const cancel = () => { registration.cancel(); clearTimeout(current?.timer); current = null; };
   const expire = at => { clearTimeout(current.timer); current.expiresAt = at; current.timer = setTimeout(cancel, Math.max(1, at - Date.now())); current.timer.unref?.(); };
@@ -31,16 +32,17 @@ export function createAdmin({ bot, connection, upstreamOrigin, registration = cr
     res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'" });
     res.end(JSON.stringify(obj));
   };
-  const handler = async (req, res) => {
+  const handler = async (req, res, peer) => {
     let lock = false;
     try {
       if (req.url !== adminPath || closed) fail(404, 'not_found');
-      const a = connection.admit(req); if (a.rejection) fail(a.rejection, 'native_login_required');
-      if (!a.peer || a.peer.id !== connection.browserPeer.id || a.peer.principal.kind !== 'owner') fail(403, 'native_browser_required');
+      if (!nativeBrowser(ctx, peer)) fail(403, 'native_browser_required');
       if (req.method === 'GET') return reply(res, 200, { bot: bot.status() });
       if (req.method !== 'POST') fail(405, 'method_not_allowed');
       if (req.headers.origin !== new URL(upstreamOrigin).protocol + '//' + req.headers.host || req.headers['sec-fetch-site'] === 'cross-site') fail(403, 'same_origin_required');
-      const d = await body(req); if (closed) fail(410, 'feishu_qr_expired'); if (busy) fail(409, 'busy'); busy = lock = true;
+      const d = await body(req);
+      if (!nativeBrowser(ctx, peer)) fail(403, 'native_browser_required');
+      if (closed) fail(410, 'feishu_qr_expired'); if (busy) fail(409, 'busy'); busy = lock = true;
       let extra;
       switch (d.action) {
         case 'qr-start': { cancel(); const r = await registration.start(); if (closed) fail(410, 'feishu_qr_expired'); current = { id: randomBytes(32).toString('base64url') }; expire(r.expiresAt); extra = { bindingId: current.id, qr: makeQR(r.url), expiresAt: r.expiresAt }; break; }

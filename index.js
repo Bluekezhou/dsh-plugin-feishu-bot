@@ -23,8 +23,8 @@ export function apply(ctx) {
   ctx.effect(() => ctx.on('credentials/record-updated', key => { if (key === RECORD) void bot.reload() }))
   void bot.reload()
   ctx.effect(() => {
-    const admin = createAdmin({ bot, connection: ctx.connection, upstreamOrigin: ctx.webServer.getOrigin() })
-    const unregister = ctx.webServer.register({ kind: 'exact', path: adminPath, handler: admin.handler })
+    const admin = createAdmin({ bot, ctx, upstreamOrigin: ctx.webServer.getOrigin() })
+    const unregister = ctx.webServer.register({ kind: 'exact', path: adminPath, auth: 'required', handler: admin.handler })
     return () => { admin.close(); unregister() }
   })
 }

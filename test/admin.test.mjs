@@ -3,18 +3,23 @@ import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
 import { createAdmin, adminPath } from '../admin.mjs';
 
-const owner = { id: 'native', principal: { kind: 'owner' } };
+import { createRequire } from 'node:module';
+const load = createRequire(process.env.DSH_INSTALL_DIR + '/package.json');
+const { apply: callback } = load('@deepseek-ai/dsh-host-authentication-token');
+const owner = { id: 'login', principal: { kind: 'owner' }, interactions: 'answer', signal: new AbortController().signal,
+  ctx: { fiber: { parent: { fiber: { runtime: { callback } } } } } };
+
 function harness({ peer = owner } = {}) {
   const binds = [], codes = [];
   const bot = { status: () => ({ state: binds.length ? 'bound' : 'unbound' }), async bind(c, s) { binds.push([c, s]); }, async unbind() { binds.length = 0; }, async sendOwnerText() {} };
   const registration = { cancel() {}, async start() { return { url: 'https://open.feishu.cn/x', expiresAt: Date.now() + 60000 }; }, async poll() { return { status: 'ready', credentials: { appId: 'cli_a', appSecret: 's', openId: 'ou_b' } }; } };
-  const connection = { browserPeer: { id: 'native' }, admit: () => ({ peer }) };
-  const admin = createAdmin({ bot, connection, upstreamOrigin: 'http://127.0.0.1:7891', registration, deliver: async (_c, code) => codes.push(code) });
+  const ctx = { get: () => ({ lookup: p => p.bound !== false && {} }) };
+  const admin = createAdmin({ bot, ctx, upstreamOrigin: 'http://127.0.0.1:7891', registration, deliver: async (_c, code) => codes.push(code) });
   async function call(method, body) {
     const req = Readable.from(body ? [Buffer.from(JSON.stringify(body))] : []);
     Object.assign(req, { url: adminPath, method, headers: { host: '127.0.0.1:7891', origin: 'http://127.0.0.1:7891', 'content-type': 'application/json' } });
     let status, out; const res = { writeHead(s) { status = s; }, end(b) { out = JSON.parse(b); } };
-    await admin.handler(req, res); return { status, body: out };
+    await admin.handler(req, res, peer); return { status, body: out };
   }
   return { call, binds, codes, admin };
 }
@@ -34,8 +39,9 @@ test('scan, prove with the new bot, then replace the binding', async () => {
 });
 
 test('only the native owner browser may read or change the binding', async () => {
-  for (const peer of [{ id: 'gateway', principal: { kind: 'owner' } }, { id: 'native', principal: { kind: 'guest' } }]) {
+  for (const peer of [null, { ...owner, ctx: {} }, { ...owner, bound: false }, { ...owner, signal: AbortSignal.abort() }, { ...owner, principal: { kind: 'guest' } }]) {
     assert.equal((await harness({ peer }).call('GET')).status, 403);
+    assert.equal((await harness({ peer }).call('POST', {action:'unbind'})).status, 403);
   }
 });
 
